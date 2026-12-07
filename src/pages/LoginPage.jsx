@@ -1,44 +1,22 @@
 import React, { useState } from "react";
-import {
-  Briefcase,
-  Eye,
-  EyeOff,
-  GraduationCap,
-  Lock,
-  LogIn,
-  Shield,
-  ShieldCheck,
-  User,
-} from "lucide-react";
+import { Eye, EyeOff, GraduationCap, Lock, LogIn, Shield, User } from "lucide-react";
 import { BRAND } from "../assets/brandData";
 import { useParking } from "../context/ParkingContext";
 
-const ROLE_CARDS = [
-  { id: "Admin", label: "Admin", icon: ShieldCheck, defaultUser: "admin.parkir@unpam.ac.id" },
-  { id: "Mahasiswa", label: "Mahasiswa", icon: GraduationCap, defaultUser: "211011400421" },
-  { id: "Petugas", label: "Petugas", icon: Briefcase, defaultUser: "PTG-VIKTOR-04" },
-];
-
 export default function LoginPage() {
   const { loginAs, notify } = useParking();
-  const [selectedRole, setSelectedRole] = useState("Admin");
-  const [identifier, setIdentifier] = useState("admin.parkir@unpam.ac.id");
+  const [identifier, setIdentifier] = useState("211011400421");
   const [password, setPassword] = useState("UnpamSmart2026");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
 
-  const handleRoleChange = (roleObj) => {
-    setSelectedRole(roleObj.id);
-    setIdentifier(roleObj.defaultUser);
-  };
-
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!identifier.trim() || !password.trim()) {
-      notify("Masukkan NIM/NIP/Username dan kata sandi terlebih dahulu.", "warning");
+      notify("Masukkan NIM mahasiswa dan kata sandi terlebih dahulu.", "warning");
       return;
     }
-    loginAs(selectedRole, identifier.trim());
+    loginAs("Mahasiswa", identifier.trim());
   };
 
   return (
@@ -56,14 +34,15 @@ export default function LoginPage() {
         <div className="login-hero-body">
           <div className="hero-badge">
             <Shield size={14} />
-            <span>Sistem Informasi Parkir Digital</span>
+            <span>Sistem Informasi Parkir Mahasiswa</span>
           </div>
           <h1 className="login-hero-title">
-            Kelola Parkir Kampus Lebih Tertib dan Real-Time
+            Pantau Parkir Kampus Lebih Tertib dan Cepat
           </h1>
           <p className="login-hero-desc">
-            Satu portal terpadu untuk memantau ketersediaan slot parkir Kampus Pusat dan Viktor,
-            registrasi kendaraan QR Code, serta verifikasi gerbang oleh petugas keamanan.
+            Portal khusus mahasiswa untuk memantau ketersediaan slot parkir Kampus Pusat,
+            Kampus Viktor, dan Area Motor Belakang, serta registrasi kendaraan QR Code
+            sebelum tiba di kampus.
           </p>
 
           <div className="login-hero-stats">
@@ -88,41 +67,22 @@ export default function LoginPage() {
       {/* Right Form Panel */}
       <section className="login-form-pane">
         <div className="login-card">
-          <h2 className="login-card-title">Masuk ke Akun Anda</h2>
+          <h2 className="login-card-title">Masuk ke Akun Mahasiswa</h2>
           <p className="login-card-sub">
-            Pilih peran pengguna dan masukkan NIM, NIP, atau username resmi kampus.
+            Masukkan NIM dan kata sandi mahasiswa resmi Universitas Pamulang.
           </p>
 
           <form onSubmit={handleSubmit}>
-            <span className="field-label">Masuk Sebagai</span>
-            <div className="role-selector-grid">
-              {ROLE_CARDS.map((roleObj) => {
-                const Icon = roleObj.icon;
-                const active = selectedRole === roleObj.id;
-                return (
-                  <button
-                    key={roleObj.id}
-                    type="button"
-                    className={`role-option ${active ? "active" : ""}`}
-                    onClick={() => handleRoleChange(roleObj)}
-                  >
-                    <Icon size={18} />
-                    <span>{roleObj.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
             <label htmlFor="loginIdentifier" className="field-label">
-              NIM / NIP / Username
+              NIM Mahasiswa
             </label>
             <div className="input-wrap">
               <User size={16} className="input-icon-left" />
               <input
                 id="loginIdentifier"
                 type="text"
-                className="text-input has-left-icon"
-                placeholder="Masukkan NIM, NIP, atau username"
+                className="text-input has-left-icon mono"
+                placeholder="Contoh: 211011400421"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
               />
@@ -164,7 +124,7 @@ export default function LoginPage() {
                 type="button"
                 className="link-btn"
                 onClick={() =>
-                  notify("Silakan hubungi UPT Sistem Informasi UNPAM untuk reset sandi.", "info")
+                  notify("Silakan hubungi bagian Kemahasiswaan / UPT SI UNPAM untuk reset sandi.", "info")
                 }
               >
                 Lupa kata sandi?
@@ -173,33 +133,21 @@ export default function LoginPage() {
 
             <button type="submit" className="btn btn-primary btn-full">
               <LogIn size={16} />
-              <span>Login</span>
+              <span>Login Mahasiswa</span>
             </button>
           </form>
 
           <div className="demo-portal-box">
-            <div className="demo-portal-label">Akses langsung halaman demo sesuai peran:</div>
+            <div className="demo-portal-label">Akses cepat demo khusus mahasiswa:</div>
             <div className="demo-portal-pills">
               <button
                 type="button"
                 className="demo-pill-btn"
-                onClick={() => loginAs("Admin", "admin.parkir@unpam.ac.id")}
+                onClick={() => loginAs("Mahasiswa", identifier.trim() || "211011400421")}
+                style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
               >
-                Portal Admin
-              </button>
-              <button
-                type="button"
-                className="demo-pill-btn"
-                onClick={() => loginAs("Petugas", "PTG-VIKTOR-04")}
-              >
-                Portal Petugas
-              </button>
-              <button
-                type="button"
-                className="demo-pill-btn"
-                onClick={() => loginAs("Mahasiswa", "211011400421")}
-              >
-                Portal Mahasiswa
+                <GraduationCap size={14} />
+                <span>Portal Mahasiswa</span>
               </button>
             </div>
           </div>

@@ -15,8 +15,8 @@ const ParkingContext = createContext(null);
 
 export function ParkingProvider({ children }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [activeRole, setActiveRole] = useState("Admin"); // Admin | Petugas | Mahasiswa
-  const [adminPage, setAdminPage] = useState("dashboard"); // dashboard | monitoring | kendaraan | riwayat | pengguna | laporan | pengaturan
+  const [activeRole, setActiveRole] = useState("Mahasiswa");
+  const [adminPage, setAdminPage] = useState("dashboard");
 
   const [vehicles, setVehicles] = useState(INITIAL_VEHICLES);
   const [zonaASlots, setZonaASlots] = useState(INITIAL_DASHBOARD_ZONA_A);
@@ -108,7 +108,7 @@ export function ParkingProvider({ children }) {
       timeText: payload.status === "Sedang Parkir" ? "Masuk Baru" : "Terdaftar",
       status: payload.status || "Keluar",
       slot: "-",
-      area: "Kampus Viktor",
+      area: payload.area || "Kampus Viktor",
     };
     setVehicles((prev) => [newItem, ...prev]);
     notify(`Kendaraan ${newItem.plate} berhasil ditambahkan.`, "success");
@@ -235,12 +235,13 @@ export function ParkingProvider({ children }) {
     notify(`Hak akses ${roleGroup} diperbarui.`, "info");
   };
 
-  const registerStudentVehicle = ({ plate, type, brandModel }) => {
+  const registerStudentVehicle = ({ plate, type, parkingArea, brandModel }) => {
     const cleanPlate = plate.trim().toUpperCase();
     if (!cleanPlate || !brandModel.trim()) {
       notify("Lengkapi Nomor Polisi dan Merk & Tipe Kendaraan.", "warning");
       return false;
     }
+    const chosenArea = parkingArea || "Area Parkir Motor — Kampus Viktor (Gedung A)";
     addVehicle({
       plate: cleanPlate,
       owner: "Rizky Ramadhan",
@@ -248,13 +249,14 @@ export function ParkingProvider({ children }) {
       nimNip: "211011400421",
       type: type === "Mobil" ? "Mobil" : "Motor",
       brandModel: brandModel.trim(),
+      area: chosenArea,
       status: "Keluar",
     });
     setStudentHistory((prev) => [
       {
         id: `st-${Date.now()}`,
-        date: "2026-12-03",
-        area: "Kampus Viktor (Gedung A)",
+        date: "2026-12-07",
+        area: chosenArea,
         slot: "Terdaftar",
         entry: "-",
         exit: "QR Aktif",

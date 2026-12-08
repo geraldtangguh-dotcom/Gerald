@@ -107,7 +107,7 @@ export function ParkingProvider({ children }) {
       brandModel: payload.brandModel,
       timeText: payload.status === "Sedang Parkir" ? "Masuk Baru" : "Terdaftar",
       status: payload.status || "Keluar",
-      slot: "-",
+      slot: payload.slot || "-",
       area: payload.area || "Kampus Viktor",
     };
     setVehicles((prev) => [newItem, ...prev]);
@@ -235,13 +235,30 @@ export function ParkingProvider({ children }) {
     notify(`Hak akses ${roleGroup} diperbarui.`, "info");
   };
 
-  const registerStudentVehicle = ({ plate, type, parkingArea, brandModel }) => {
+  const registerStudentVehicle = ({ plate, type, parkingArea, slotCode, brandModel }) => {
     const cleanPlate = plate.trim().toUpperCase();
     if (!cleanPlate || !brandModel.trim()) {
       notify("Lengkapi Nomor Polisi dan Merk & Tipe Kendaraan.", "warning");
       return false;
     }
+    if (!slotCode) {
+      notify("Pilih nomor slot parkir yang tersedia terlebih dahulu.", "warning");
+      return false;
+    }
     const chosenArea = parkingArea || "Area Parkir Motor — Kampus Viktor (Gedung A)";
+    if (type === "Mobil") {
+      setMobilSlots((prev) =>
+        prev.map((s) =>
+          s.code === slotCode ? { ...s, status: "Dipesan", plate: cleanPlate } : s
+        )
+      );
+    } else {
+      setMotorSlots((prev) =>
+        prev.map((s) =>
+          s.code === slotCode ? { ...s, status: "Dipesan", plate: cleanPlate } : s
+        )
+      );
+    }
     addVehicle({
       plate: cleanPlate,
       owner: "Rizky Ramadhan",
@@ -250,20 +267,22 @@ export function ParkingProvider({ children }) {
       type: type === "Mobil" ? "Mobil" : "Motor",
       brandModel: brandModel.trim(),
       area: chosenArea,
+      slot: slotCode,
       status: "Keluar",
     });
     setStudentHistory((prev) => [
       {
         id: `st-${Date.now()}`,
-        date: "2026-12-07",
+        date: "2026-12-08",
         area: chosenArea,
-        slot: "Terdaftar",
+        slot: slotCode,
         entry: "-",
         exit: "QR Aktif",
         active: false,
       },
       ...prev,
     ]);
+    notify(`Slot ${slotCode} berhasil ditetapkan untuk ${cleanPlate}.`, "success");
     return true;
   };
 

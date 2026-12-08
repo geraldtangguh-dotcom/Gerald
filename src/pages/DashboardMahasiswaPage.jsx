@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { PlusCircle } from "lucide-react";
 import QrCodeGraphic from "../components/QrCodeGraphic";
 import { useParking } from "../context/ParkingContext";
@@ -17,23 +17,62 @@ const PARKING_AREAS_BY_TYPE = {
   ],
 };
 
+function getPreferredSlot(pool, areaText) {
+  const areaKey = areaText.includes("Belakang")
+    ? "Belakang"
+    : areaText.includes("Pusat")
+    ? "Pusat"
+    : "Viktor";
+  const matched = pool.find((s) => s.status === "Kosong" && s.area.includes(areaKey));
+  return matched || pool.find((s) => s.status === "Kosong") || null;
+}
+
 export default function DashboardMahasiswaPage() {
-  const { vehicles, studentHistory, registerStudentVehicle } = useParking();
+  const {
+    vehicles,
+    motorSlots,
+    mobilSlots,
+    studentHistory,
+    registerStudentVehicle,
+  } = useParking();
 
   const [plate, setPlate] = useState("");
   const [vehicleType, setVehicleType] = useState("Sepeda Motor");
   const [parkingArea, setParkingArea] = useState(PARKING_AREAS_BY_TYPE["Sepeda Motor"][0]);
+  const [slotCode, setSlotCode] = useState("M-01");
   const [brandModel, setBrandModel] = useState("");
 
   const activeStudentVehicle =
     vehicles.find((v) => v.nimNip === "211011400421") || vehicles[0];
 
   const areaOptions = PARKING_AREAS_BY_TYPE[vehicleType] || PARKING_AREAS_BY_TYPE["Sepeda Motor"];
+  const slotPool = vehicleType === "Mobil" ? mobilSlots : motorSlots;
+  const freeSlots = useMemo(
+    () => slotPool.filter((s) => s.status === "Kosong"),
+    [slotPool]
+  );
+
+  useEffect(() => {
+    if (!freeSlots.some((s) => s.code === slotCode)) {
+      const pref = getPreferredSlot(slotPool, parkingArea);
+      setSlotCode(pref ? pref.code : "");
+    }
+  }, [freeSlots, slotPool, parkingArea, slotCode]);
 
   const handleVehicleTypeChange = (nextType) => {
     setVehicleType(nextType);
     const nextAreas = PARKING_AREAS_BY_TYPE[nextType] || PARKING_AREAS_BY_TYPE["Sepeda Motor"];
-    setParkingArea(nextAreas[0]);
+    const nextArea = nextAreas[0];
+    setParkingArea(nextArea);
+    const nextPool = nextType === "Mobil" ? mobilSlots : motorSlots;
+    const pref = getPreferredSlot(nextPool, nextArea);
+    setSlotCode(pref ? pref.code : "");
+  };
+
+  const handleParkingAreaChange = (nextArea) => {
+    setParkingArea(nextArea);
+    const pref = getPreferredSlot(slotPool, nextArea);
+    setSlotCode(pref ? pref.code : "");
   };
 
   const handleRegister = (e) => {
@@ -42,6 +81,7 @@ export default function DashboardMahasiswaPage() {
       plate,
       type: vehicleType === "Mobil" ? "Mobil" : "Motor",
       parkingArea,
+      slotCode,
       brandModel,
     });
     if (ok) {
@@ -99,9 +139,12 @@ export default function DashboardMahasiswaPage() {
             <div style={{ fontSize: "0.75rem", color: "#64748b", marginTop: "3px" }}>
               {activeStudentVehicle?.brandModel || "Yamaha NMAX 155"} • Terverifikasi Aktif
             </div>
-            {activeStudentVehicle?.area && (
+            {(activeStudentVehicle?.area || activeStudentVehicle?.slot) && (
               <div style={{ fontSize: "0.74rem", color: "#1d56e8", fontWeight: 600, marginTop: "4px" }}>
-                {activeStudentVehicle.area}
+                {activeStudentVehicle?.slot && activeStudentVehicle.slot !== "-"
+                  ? `Slot ${activeStudentVehicle.slot} • `
+                  : ""}
+                {activeStudentVehicle?.area || ""}
               </div>
             )}
           </div>
@@ -111,7 +154,7 @@ export default function DashboardMahasiswaPage() {
           <div>
             <h2 className="card-title">Registrasi Kendaraan Baru</h2>
             <p className="card-sub">
-              Daftarkan kendaraan pribadi Anda beserta area parkir tujuan untuk mendapatkan QR Code resmi
+              Daftarkan kendaraan pribadi Anda beserta area parkir dan nomor slot untuk mendapatkan QR Code resmi
             </p>
 
             <form id="studentRegForm" onSubmit={handleRegister} style={{ marginTop: "20px" }}>
@@ -145,7 +188,7 @@ export default function DashboardMahasiswaPage() {
                 </div>
               </div>
 
-              <div className="form-grid-2">
+              <div className="form-grid-2" style={{ marginBottom: "14px" }}>
                 <div>
                   <label htmlFor="studentParkingArea" className="field-label">
                     Area Parkir (Motor / Mobil)
@@ -154,7 +197,7 @@ export default function DashboardMahasiswaPage() {
                     id="studentParkingArea"
                     className="text-input"
                     value={parkingArea}
-                    onChange={(e) => setParkingArea(e.target.value)}
+                    onChange={(e) => handleParkingAreaChange(e.target.value)}
                   >
                     {areaOptions.map((area) => (
                       <option key={area} value={area}>
@@ -165,18 +208,45 @@ export default function DashboardMahasiswaPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="studentBrandModel" className="field-label">
-                    Merk &amp; Tipe Kendaraan
-                  </label>
-                  <input
-                    id="studentBrandModel"
-                    type="text"
-                    className="text-input"
-                    placeholder="Contoh: Honda Vario 160 CBS Hitam"
-                    value={brandModel}
-                    onChange={(e) => setBrandModel(e.target.value)}
-                  />
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <label htmlFor="studentSlotCode" className="field-label">
+                      Nomor Slot Parkir
+                    </label>
+                    <span className="mono" style={{ fontSize: "0.74rem", fontWeight: 700, color: "#1d56e8", marginBottom: "6px" }}>
+                      {slotCode ? `Slot: ${slotCode}` : "Penuh"}
+                    </span>
+                  </div>
+                  <select
+                    id="studentSlotCode"
+                    className="text-input mono"
+                    value={slotCode}
+                    onChange={(e) => setSlotCode(e.target.value)}
+                  >
+                    {freeSlots.length === 0 ? (
+                      <option value="">Semua slot terisi</option>
+                    ) : (
+                      slotPool.map((s) => (
+                        <option key={s.code} value={s.code} disabled={s.status !== "Kosong"}>
+                          {s.code} — {s.status === "Kosong" ? `Kosong (${s.area})` : s.status}
+                        </option>
+                      ))
+                    )}
+                  </select>
                 </div>
+              </div>
+
+              <div>
+                <label htmlFor="studentBrandModel" className="field-label">
+                  Merk &amp; Tipe Kendaraan
+                </label>
+                <input
+                  id="studentBrandModel"
+                  type="text"
+                  className="text-input"
+                  placeholder="Contoh: Honda Vario 160 CBS Hitam"
+                  value={brandModel}
+                  onChange={(e) => setBrandModel(e.target.value)}
+                />
               </div>
             </form>
           </div>
